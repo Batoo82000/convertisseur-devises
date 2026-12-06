@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'fr.batoo.devises'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'fr.batoo.devises'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Clé fixe : les mises à jour de l'APK s'installent par-dessus sans désinstaller.
+    signingConfigs {
+        perso {
+            storeFile file('signing.keystore')
+            storePassword 'devises123'
+            keyAlias 'devises'
+            keyPassword 'devises123'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.perso
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

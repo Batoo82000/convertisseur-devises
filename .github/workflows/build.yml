@@ -1,0 +1,44 @@
+name: Compiler l'APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier que les API de taux répondent
+        run: |
+          curl -fsS https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.min.json | python3 -c "import json,sys;d=json.load(sys.stdin);print(d['date'],'VND',d['eur']['vnd'],'THB',d['eur']['thb'])"
+          curl -fsS https://open.er-api.com/v6/latest/EUR | python3 -c "import json,sys;d=json.load(sys.stdin);print('secours VND',d['rates']['VND'],'THB',d['rates']['THB'])"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Compiler
+        run: gradle assembleRelease --no-daemon
+
+      - name: Renommer l'APK
+        run: cp app/build/outputs/apk/release/app-release.apk Devises.apk
+
+      - name: Publier dans la release "latest"
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Devises (dernière version)
+          body: "Télécharge Devises.apk depuis ton téléphone et installe-le."
+          files: Devises.apk
+          make_latest: true
