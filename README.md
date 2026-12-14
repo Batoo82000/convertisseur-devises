@@ -1,6 +1,6 @@
-# Devises — convertisseur EUR / VND / THB
+# Devises — convertisseur EUR / VND / THB / LAK
 
-Appli Android minimaliste : 3 champs (euro, dong, baht). Tu tapes dans n'importe lequel, les deux autres se mettent à jour.
+Appli Android minimaliste : 4 champs (euro, dong, baht, kip). Tu tapes dans n'importe lequel, les autres se mettent à jour.
 
 - Taux : [currency-api](https://github.com/fawazahmed0/exchange-api) (gratuit, sans clé, sans inscription), secours sur open.er-api.com.
 - Taux rechargés à l'ouverture et toutes les 10 min ; derniers taux gardés pour le mode hors ligne.

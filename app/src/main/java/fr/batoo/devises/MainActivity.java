@@ -34,20 +34,22 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
 
-    // Ordre d'affichage : EUR, VND, THB
-    private static final String[] CODES = {"eur", "vnd", "thb"};
-    private static final String[] NAMES = {"Euro", "Dong vietnamien", "Baht thaïlandais"};
-    private static final String[] SYMBOLS = {"€", "₫", "฿"};
-    private static final int[] DECIMALS = {2, 0, 2};
+    // Ordre d'affichage : EUR, VND, THB, LAK
+    private static final String[] CODES = {"eur", "vnd", "thb", "lak"};
+    private static final String[] NAMES = {"Euro", "Dong vietnamien", "Baht thaïlandais", "Kip laotien"};
+    private static final String[] SYMBOLS = {"€", "₫", "฿", "₭"};
+    private static final int[] DECIMALS = {2, 0, 2, 0};
+    private static final int N = CODES.length;
 
     private static final long REFRESH_MS = 10 * 60 * 1000L; // toutes les 10 min tant que l'appli est ouverte
 
-    private final EditText[] fields = new EditText[3];
+    private final EditText[] fields = new EditText[N];
     private TextView status;
     private TextView refreshBtn;
 
     // Taux : 1 EUR = rates[i] unités de la devise i
-    private final double[] rates = {1, 0, 0};
+    private final double[] rates = new double[N];
+    { rates[0] = 1; }
     private boolean hasRates = false;
     private boolean updating = false;
     private int lastEdited = 0;
@@ -67,7 +69,11 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("taux", MODE_PRIVATE);
-        setContentView(buildUi());
+        // Défilement possible : 4 champs + clavier ouvert ne tiennent pas toujours à l'écran
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setFillViewport(true);
+        sv.addView(buildUi());
+        setContentView(sv);
         loadCachedRates();
     }
 
@@ -109,7 +115,7 @@ public class MainActivity extends Activity {
         sub.setPadding(0, dp(2), 0, dp(20));
         root.addView(sub);
 
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < N; i++) {
             root.addView(buildRow(i, ink, muted, accent));
         }
 
@@ -220,7 +226,7 @@ public class MainActivity extends Activity {
         if (!hasRates) return;
         double v = parse(fields[lastEdited].getText().toString());
         updating = true;
-        for (int j = 0; j < 3; j++) {
+        for (int j = 0; j < N; j++) {
             if (j == lastEdited) continue;
             if (Double.isNaN(v)) {
                 fields[j].setText("");
@@ -235,9 +241,14 @@ public class MainActivity extends Activity {
     // ---------- Taux de change ----------
 
     private void loadCachedRates() {
-        float vnd = prefs.getFloat("vnd", 0), thb = prefs.getFloat("thb", 0);
-        if (vnd > 0 && thb > 0) {
-            rates[1] = vnd; rates[2] = thb; hasRates = true;
+        double[] c = new double[N];
+        for (int i = 1; i < N; i++) {
+            c[i] = prefs.getFloat(CODES[i], 0);
+            if (c[i] <= 0) return; // pas encore de taux enregistré pour toutes les devises
+        }
+        {
+            for (int i = 1; i < N; i++) rates[i] = c[i];
+            hasRates = true;
             showStatus(prefs.getString("date", "?"), true);
         }
     }
@@ -256,7 +267,9 @@ public class MainActivity extends Activity {
                 try {
                     JSONObject o = new JSONObject(get(u));
                     JSONObject e = o.getJSONObject("eur");
-                    r = new double[]{e.getDouble("vnd"), e.getDouble("thb")};
+                    double[] t = new double[N];
+                    for (int i = 1; i < N; i++) t[i] = e.getDouble(CODES[i]);
+                    r = t;
                     date = frenchDate(o.optString("date", ""));
                     break;
                 } catch (Exception ignored) {}
@@ -265,7 +278,9 @@ public class MainActivity extends Activity {
                 try {
                     JSONObject o = new JSONObject(get("https://open.er-api.com/v6/latest/EUR"));
                     JSONObject e = o.getJSONObject("rates");
-                    r = new double[]{e.getDouble("VND"), e.getDouble("THB")};
+                    double[] t = new double[N];
+                    for (int i = 1; i < N; i++) t[i] = e.getDouble(CODES[i].toUpperCase(Locale.ROOT));
+                    r = t;
                     date = new SimpleDateFormat("dd/MM/yyyy", Locale.FRANCE)
                             .format(new Date(o.getLong("time_last_update_unix") * 1000L));
                 } catch (Exception ignored) {}
@@ -280,9 +295,10 @@ public class MainActivity extends Activity {
                             : "Pas de connexion — réessaie avec Actualiser");
                     return;
                 }
-                rates[1] = fr[0]; rates[2] = fr[1]; hasRates = true;
-                prefs.edit().putFloat("vnd", (float) fr[0]).putFloat("thb", (float) fr[1])
-                        .putString("date", fd).apply();
+                SharedPreferences.Editor ed = prefs.edit();
+                for (int i = 1; i < N; i++) { rates[i] = fr[i]; ed.putFloat(CODES[i], (float) fr[i]); }
+                hasRates = true;
+                ed.putString("date", fd).apply();
                 showStatus(fd, false);
                 recompute();
             });
@@ -298,7 +314,8 @@ public class MainActivity extends Activity {
 
     private void showStatus(String date, boolean cached) {
         status.setText((cached ? "Taux enregistrés du " : "Taux du ") + date
-                + "\n1 € = " + format(rates[1], 0) + " ₫ · " + format(rates[2], 2) + " ฿");
+                + "\n1 € = " + format(rates[1], 0) + " ₫ · " + format(rates[2], 2) + " ฿ · "
+                + format(rates[3], 0) + " ₭");
     }
 
     private static String get(String url) throws Exception {

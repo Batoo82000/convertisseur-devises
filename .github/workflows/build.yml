@@ -16,8 +16,8 @@ jobs:
 
       - name: Vérifier que les API de taux répondent
         run: |
-          curl -fsS https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.min.json | python3 -c "import json,sys;d=json.load(sys.stdin);print(d['date'],'VND',d['eur']['vnd'],'THB',d['eur']['thb'])"
-          curl -fsS https://open.er-api.com/v6/latest/EUR | python3 -c "import json,sys;d=json.load(sys.stdin);print('secours VND',d['rates']['VND'],'THB',d['rates']['THB'])"
+          curl -fsS https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.min.json | python3 -c "import json,sys;d=json.load(sys.stdin);print(d['date'],'VND',d['eur']['vnd'],'THB',d['eur']['thb'],'LAK',d['eur']['lak'])"
+          curl -fsS https://open.er-api.com/v6/latest/EUR | python3 -c "import json,sys;d=json.load(sys.stdin);print('secours VND',d['rates']['VND'],'THB',d['rates']['THB'],'LAK',d['rates']['LAK'])"
 
       - uses: actions/setup-java@v4
         with:
